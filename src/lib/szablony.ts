@@ -74,7 +74,7 @@ export const SZABLONY: Record<string, Szablon> = {
       { klucz: 'gwarancja_mies', etykieta: 'Gwarancja', typ: 'liczba', jednostka: 'mies.' },
       { klucz: 'uwagi', etykieta: 'Uwagi', typ: 'dlugi', szerokie: true },
     ],
-    // Wstępna lista - do uzgodnienia 1:1 z papierową kartą remontową (skan od Żogały).
+    // Wstępna lista - do uzgodnienia 1:1 z papierową kartą remontową (skan od kierownika wydziału).
     zakresRemontu: [
       { klucz: 'demontaz', etykieta: 'Demontaż' },
       { klucz: 'mycie', etykieta: 'Mycie i czyszczenie' },
