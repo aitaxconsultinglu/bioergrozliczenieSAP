@@ -1,12 +1,12 @@
 /**
- * Eksport do SAP w sztywnym układzie kolumn od Justyny (BRIEF 3.5):
+ * Eksport do SAP w sztywnym układzie kolumn ustalonym z działem handlowym Synthos:
  *   Numer linii | Numer usługi | Krótki tekst | Ilość | Pozostało | Podst. t.JM | Cena |
  *   Wartość | Cena Mat. | Ilość Mat. | Nr Mat. dostawcy
  *
  * CAŁE mapowanie danych na kolumny SAP jest w tym jednym pliku - gdy dział handlowy
  * potwierdzi szczegóły na realnym przykładzie, zmienia się tylko funkcja wierszeSap().
  *
- * ZAŁOŻENIA DO POTWIERDZENIA z Justyną (na podstawie cennika i starych kart):
+ * ZAŁOŻENIA DO POTWIERDZENIA z działem handlowym (na podstawie cennika i starych kart):
  *  1. "Numer linii" = numer linii ZAMÓWIENIA w SAP - nadaje go Synthos przy tworzeniu
  *     zamówienia (potwierdzone przez dział handlowy 2026-10-13), więc NIE pochodzi z cennika.
  *     Bierzemy go z pozycji (nr_linii_sap), a gdy pusty - z numeru linii zlecenia dla usług

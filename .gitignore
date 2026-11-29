@@ -9,3 +9,10 @@ dist
 .env
 .env.local
 .claude/
+
+# Dokumenty z danymi poufnymi (stawki, nazwiska) - nigdy do publicznego repo
+docs/*.local.md
+*.pdf
+*.docx
+*.xlsx
+*.xls

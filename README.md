@@ -2,7 +2,8 @@
 
 Aplikacja dla kierowników MPK P03–P09 i działu handlowego: zastępuje ręczny obieg kart
 rozliczeniowych w Excelu i generuje plik / schowek w sztywnym układzie importu do SAP.
-Kontekst biznesowy: [`docs/BRIEF_aplikacja_rozliczenia_Synthos.md`](docs/BRIEF_aplikacja_rozliczenia_Synthos.md).
+Kontekst biznesowy (stawki, osoby kontaktowe) jest w lokalnych plikach `docs/*.local.md` -
+poza repozytorium, bo jest poufny.
 
 - **Frontend:** React + Vite + TypeScript + Tailwind, GitHub Pages (`.github/workflows/deploy.yml`).
 - **Backend:** Supabase `bioerg-rozliczenia-sap` (`uitznyuencrhndagqxpg`, eu-central-1) - Postgres + Auth + RLS.

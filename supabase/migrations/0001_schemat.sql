@@ -297,7 +297,7 @@ end $$;
 create trigger trg_cena_uslugi before insert or update on public.pozycje_uslug
   for each row execute function public.ustaw_cene_uslugi();
 
--- Material dostarczony przez Synthos: bez narzutu (zalozenie do potwierdzenia z Zogala - BRIEF 6.1).
+-- Material dostarczony przez Synthos: bez narzutu (zalozenie do potwierdzenia z kierownikiem wydzialu).
 create function public.ustaw_narzut_materialu() returns trigger
 language plpgsql set search_path = public as $$
 begin
