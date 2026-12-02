@@ -219,7 +219,7 @@ export function SiatkaRobocizny({ uslugi, ustaw, mpkZlecenia, edycja, braki, ust
       <div>
         <div className="mb-2 flex items-center gap-3">
           <h4 className="text-sm font-semibold">Kooperacja z innym MPK</h4>
-          <p className="text-xs text-slate-500">Godziny przepracowane w tym zleceniu przez ludzi z innego MPK (zamiast wpisu typu „20 RBG DLA SPORYSZ”).</p>
+          <p className="text-xs text-slate-500">Godziny przepracowane w tym zleceniu przez ludzi z innego MPK (zamiast wpisu typu „20 RBG DLA BRYGADY Z P05”).</p>
         </div>
         {kooperacja.length > 0 && (
           <table className="mb-2 w-full border-collapse">

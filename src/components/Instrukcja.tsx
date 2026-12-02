@@ -89,7 +89,7 @@ export function Instrukcja({ profil }: { profil: Profil }) {
           </Krok>
           <Krok nr={4} tytul="Robocizna wg rbg (godziny)">
             <p>Wpisz liczbę roboczogodzin w kratce <strong>stanowisko × pora dnia</strong> (7–15, 15–19, 19–7, dni wolne). Stawka bierze się z cennika.</p>
-            <p>Godziny przepracowane przez ludzi z innego MPK dodaj w części <strong>„Kooperacja z innym MPK”</strong>. Zastępuje to dopiski typu „20 RBG DLA SPORYSZ”.</p>
+            <p>Godziny przepracowane przez ludzi z innego MPK dodaj w części <strong>„Kooperacja z innym MPK”</strong>. Zastępuje to dopiski typu „20 RBG DLA BRYGADY Z P05”.</p>
             <p><strong>Brak godzin</strong>: w siatce wpisz <strong>wszystkie przepracowane godziny</strong>. Jeśli zamawiający założył w zamówieniu mniej, brakującą część wpisz
               w czerwonym wierszu <strong>„w tym brak”</strong> pod stanowiskiem, w tej samej porze (7-15, 15-19, 19-7, dni wolne). Przykład: 20 rbg przepracowane, zamówienie na 14 - wpisz 20, a w „w tym brak” 6.
               Do SAP idzie 14, a 6 pokaże się w XLSX jako czerwony wiersz braku. Wartość braku liczy się po stawce tej pory. Dział handlowy pilnuje uzupełnienia w zakładce „Braki godzin”.</p>
