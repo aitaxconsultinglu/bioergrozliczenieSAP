@@ -4,15 +4,16 @@ import { History, Plus, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useSlowniki } from '@/lib/slowniki'
 import { dataPL, zl } from '@/lib/format'
-import { cenaJednMaterialu, czySynthos, grosze, nowyKlucz, podzialMaterialu, wartoscMaterialu } from '@/lib/obliczenia'
+import { cenaJednMaterialu, czyMaterialKlienta, grosze, nowyKlucz, podzialMaterialu, wartoscMaterialu, nazwaKlienta } from '@/lib/obliczenia'
 import type { PozycjaMaterialowa } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { PoleLiczby } from '../PoleLiczby'
 import { PoleWyboru } from '../PoleWyboru'
 
-const DOSTAWCY = [
+/** Lista dostawcow - nazwa klienta przychodzi z ustawien w bazie (repo jest publiczne). */
+const dostawcy = () => [
   { wartosc: 'bioerg', etykieta: 'Bioerg' },
-  { wartosc: 'synthos', etykieta: 'Synthos' },
+  { wartosc: 'klient', etykieta: nazwaKlienta() || 'Klient' },
 ]
 
 interface Props {
@@ -40,7 +41,7 @@ const dataZakupu = (z: Zakup) => !z.data ? '' : z.zrodlo === 'Optima' ? `${z.dat
 /**
  * Materiały: nazwa (z podpowiedzią 5 ostatnich zakupów - cena i nr faktury), ilość,
  * cena zakupu za jednostkę ALBO łączna wartość z faktury (jedno liczy się z drugiego),
- * narzut domyślny z ustawień (obecnie 12%). Enter w ostatniej komórce dodaje wiersz.
+ * narzut domyślny z ustawień. Enter w ostatniej komórce dodaje wiersz.
  */
 export function TabelaMaterialow({ materialy, ustaw, edycja }: Props) {
   const { narzutDomyslny } = useSlowniki()
@@ -75,7 +76,7 @@ export function TabelaMaterialow({ materialy, ustaw, edycja }: Props) {
 
   // Braki (materiał niesprzedany w tym zleceniu) nie wchodzą do sumy sprzedaży - pokazane osobno.
   // Brak może dotyczyć części ilości (np. 1 z 3 szt.) - sumy liczone z podziału proporcjonalnego.
-  const doRozliczenia = materialy.filter((m) => !czySynthos(m.dostawca)).map((m) => podzialMaterialu(m))
+  const doRozliczenia = materialy.filter((m) => !czyMaterialKlienta(m.dostawca)).map((m) => podzialMaterialu(m))
   const sumaZakupu = grosze(doRozliczenia.reduce((s, p) => s + p.sprzedane.zakup, 0))
   const sumaRazem = grosze(doRozliczenia.reduce((s, p) => s + p.sprzedane.wartosc, 0))
   const braki = doRozliczenia.filter((p) => p.brak.ilosc > 0)
@@ -104,14 +105,14 @@ export function TabelaMaterialow({ materialy, ustaw, edycja }: Props) {
           </thead>
           <tbody>
             {materialy.map((m, i) => {
-              const synthos = czySynthos(m.dostawca)
+              const materialKlienta = czyMaterialKlienta(m.dostawca)
               const zNarzutem = wartoscMaterialu(m)
               const podzial = podzialMaterialu(m)
-              const brakIlosc = synthos ? 0 : podzial.brak.ilosc
+              const brakIlosc = materialKlienta ? 0 : podzial.brak.ilosc
               const caly = brakIlosc > 0 && brakIlosc >= m.ilosc
-              const zaDuzo = !synthos && (m.brak_ilosc ?? 0) > m.ilosc
+              const zaDuzo = !materialKlienta && (m.brak_ilosc ?? 0) > m.ilosc
               return (
-                <tr key={m.klucz} className={synthos ? 'bg-slate-50 text-slate-500' : caly ? 'bg-red-50 text-red-700' : undefined}>
+                <tr key={m.klucz} className={materialKlienta ? 'bg-slate-50 text-slate-500' : caly ? 'bg-red-50 text-red-700' : undefined}>
                   <td className="komorka p-0">
                     <KomorkaNazwy
                       wartosc={m.nazwa}
@@ -144,22 +145,22 @@ export function TabelaMaterialow({ materialy, ustaw, edycja }: Props) {
                       zmien={(n) => zmien(m, { wartosc_zakupu: n, cena_zakupu: m.ilosc > 0 ? grosze(n / m.ilosc) : m.cena_zakupu })} />
                   </td>
                   <td className="komorka p-0">
-                    <PoleWyboru wKomorce disabled={!edycja} aria-label="Dostarczył" opcje={DOSTAWCY} wartosc={m.dostawca}
+                    <PoleWyboru wKomorce disabled={!edycja} aria-label="Dostarczył" opcje={dostawcy()} wartosc={m.dostawca}
                       placeholderInne="kto dostarczył?"
                       zmien={(d) => zmien(m, {
                         dostawca: d,
-                        // Synthos zawsze bez narzutu; po zmianie z Synthosa na innego wraca narzut domyślny.
-                        narzut_proc: czySynthos(d) ? 0 : czySynthos(m.dostawca) ? narzutDomyslny : m.narzut_proc,
+                        // klient zawsze bez narzutu; po zmianie z klienta na innego wraca narzut domyślny.
+                        narzut_proc: czyMaterialKlienta(d) ? 0 : czyMaterialKlienta(m.dostawca) ? narzutDomyslny : m.narzut_proc,
                       })} />
                   </td>
                   <td className="komorka p-0">
-                    <PoleLiczby wartosc={m.narzut_proc} disabled={!edycja || synthos} aria-label="Narzut"
+                    <PoleLiczby wartosc={m.narzut_proc} disabled={!edycja || materialKlienta} aria-label="Narzut"
                       zmien={(n) => zmien(m, { narzut_proc: n })} />
                   </td>
-                  <td className="komorka liczba">{synthos ? '-' : zl(grosze(zNarzutem - m.wartosc_zakupu))}</td>
+                  <td className="komorka liczba">{materialKlienta ? '-' : zl(grosze(zNarzutem - m.wartosc_zakupu))}</td>
                   <td className="komorka liczba font-medium">
-                    {synthos ? '-' : zl(zNarzutem)}
-                    {!synthos && m.ilosc > 0 && <span className="block text-[10px] font-normal text-slate-400">{zl(cenaJednMaterialu(m))} / {m.jm}</span>}
+                    {materialKlienta ? '-' : zl(zNarzutem)}
+                    {!materialKlienta && m.ilosc > 0 && <span className="block text-[10px] font-normal text-slate-400">{zl(cenaJednMaterialu(m))} / {m.jm}</span>}
                     {brakIlosc > 0 && !caly && (
                       <span className="block text-[10px] font-semibold text-red-700">
                         w tym brak {brakIlosc.toLocaleString('pl-PL')} {m.jm} = {zl(podzial.brak.wartosc)}
@@ -173,7 +174,7 @@ export function TabelaMaterialow({ materialy, ustaw, edycja }: Props) {
                   </td>
                   <td className={cn('komorka p-0', brakIlosc > 0 && 'bg-red-50')}
                     title={zaDuzo ? `Brak (${m.brak_ilosc}) większy niż ilość (${m.ilosc})` : 'Ile z tej ilości nie sprzedajemy w tym zleceniu (zamawiający nie założył)'}>
-                    {!synthos && (
+                    {!materialKlienta && (
                       <PoleLiczby wartosc={m.brak_ilosc ?? 0} disabled={!edycja} aria-label="Brak - ilość niesprzedana w tym zleceniu"
                         placeholder="0" className={cn(brakIlosc > 0 && 'font-semibold text-red-700', zaDuzo && 'ring-1 ring-red-500')}
                         zmien={(n) => zmien(m, { brak_ilosc: n })} />
@@ -196,7 +197,7 @@ export function TabelaMaterialow({ materialy, ustaw, edycja }: Props) {
           {materialy.length > 0 && (
             <tfoot>
               <tr className="font-medium">
-                <td className="komorka text-right" colSpan={4}>Razem sprzedane (bez materiału Synthos{braki.length ? ' i braków' : ''})</td>
+                <td className="komorka text-right" colSpan={4}>Razem sprzedane (bez materiału klienta{braki.length ? ' i braków' : ''})</td>
                 <td className="komorka liczba">{zl(sumaZakupu)}</td>
                 <td className="komorka" colSpan={2} />
                 <td className="komorka liczba">{zl(grosze(sumaRazem - sumaZakupu))}</td>
@@ -222,7 +223,7 @@ export function TabelaMaterialow({ materialy, ustaw, edycja }: Props) {
       <p className="text-xs text-slate-500">
         Narzut domyślny: <strong>{narzutDomyslny}%</strong> (zmienia go dział handlowy w zakładce Cennik). Wpisz cenę za jednostkę albo łączną wartość z faktury - drugie pole policzy się samo.
         Podczas wpisywania nazwy aplikacja podpowiada do 5 ostatnich zakupów każdego pasującego towaru - z cenami z Optimy (dokument PZ/FZ, dostawca) i z wcześniejszych rozliczeń.
-        Materiał od Synthosu: bez narzutu i bez wartości w eksporcie do SAP.
+        Materiał od klienta: bez narzutu i bez wartości w eksporcie do SAP.
       </p>
     </div>
   )

@@ -134,7 +134,7 @@ function Aplikacja({ profil, zmienHaslo }: { profil: Profil; zmienHaslo: () => v
           <div className="flex items-center gap-3">
             <div className="h-8 w-1.5 rounded bg-limonka" />
             <div>
-              <h1 className="text-sm font-semibold leading-tight">Rozliczenia prac Synthos</h1>
+              <h1 className="text-sm font-semibold leading-tight">Rozliczenia prac</h1>
               <p className="text-xs text-slate-500">Bioerg Sp. z o.o. · eksport do SAP</p>
             </div>
           </div>

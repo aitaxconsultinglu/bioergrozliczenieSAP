@@ -3,7 +3,7 @@ import { kluczOkresu, okresZAzo, zbudujDrzewoOkresow } from './okresAzo'
 import { WSZYSTKO, pasujeDoOkresu } from '../components/NawigatorOkresow'
 
 /** Numery o takim samym KSZTALCIE jak produkcyjne, ale zmyslone.
- *  Repozytorium jest publiczne, a numery AZO to identyfikatory zamowien Synthosu -
+ *  Repozytorium jest publiczne, a numery AZO to identyfikatory zamowien klienta -
  *  prawdziwe nie moga trafic do testow (ten blad zdarzyl sie juz raz z cenami z Optimy). */
 const ZLECENIA = [
   { nr_azo: 'AZO/11/09/2026' },

@@ -1,12 +1,12 @@
 /**
- * PDF karty remontowej - do załączenia do arkusza rozliczeniowego w Synthosie.
+ * PDF karty remontowej - do załączenia do arkusza rozliczeniowego u klienta.
  * Układ wg pól karty z briefu (BRIEF 3.4). Gdy dział handlowy prześle wzór, dopasowuje się
  * tylko tę funkcję. jsPDF ładowany dynamicznie - kierownik pobiera go dopiero przy wydruku.
  * Font DejaVu Sans z public/fonts: wbudowane fonty jsPDF nie mają polskich znaków.
  */
 import type { jsPDF as JsPDF } from 'jspdf'
 import { szablon } from './szablony'
-import { czySynthos } from './obliczenia'
+import { czyMaterialKlienta, nazwaKlienta } from './obliczenia'
 import { dataPL } from './format'
 import type { KartaRemontowa, PozycjaMaterialowa } from './types'
 
@@ -81,7 +81,7 @@ export async function pdfKart(karty: KartaRemontowa[], kontekst: KontekstKarty, 
     doc.setFontSize(9)
     doc.setTextColor(90)
     doc.text('Bioerg Sp. z o.o.', MARGINES, 14)
-    doc.text(`Klient: ${k.klient || 'Synthos'}`, 210 - MARGINES, 14, { align: 'right' })
+    doc.text(`Klient: ${k.klient || nazwaKlienta()}`, 210 - MARGINES, 14, { align: 'right' })
     doc.setTextColor(20)
     doc.setFontSize(16)
     doc.text('KARTA REMONTOWA', MARGINES, 23)
@@ -158,7 +158,7 @@ export async function pdfKart(karty: KartaRemontowa[], kontekst: KontekstKarty, 
       head: [['Lp.', 'Nazwa materiału / części', 'Ilość', 'JM', 'Dostarczył']],
       body: materialy.length
         ? materialy.map((m, i) => [String(i + 1), m.nazwa, m.ilosc.toLocaleString('pl-PL'), m.jm,
-            czySynthos(m.dostawca) ? 'Synthos' : m.dostawca === 'bioerg' ? 'Bioerg' : m.dostawca])
+            czyMaterialKlienta(m.dostawca) ? (nazwaKlienta() || 'Klient') : m.dostawca === 'bioerg' ? 'Bioerg' : m.dostawca])
         : [['', '(brak)', '', '', '']],
       columnStyles: { 0: { cellWidth: 10 }, 2: { cellWidth: 18, halign: 'right' }, 3: { cellWidth: 14 }, 4: { cellWidth: 32 } },
     })

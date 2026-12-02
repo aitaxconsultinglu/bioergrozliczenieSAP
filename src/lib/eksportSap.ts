@@ -1,5 +1,5 @@
 /**
- * Eksport do SAP w sztywnym układzie kolumn ustalonym z działem handlowym Synthos:
+ * Eksport do SAP w sztywnym układzie kolumn ustalonym z działem handlowym klient:
  *   Numer linii | Numer usługi | Krótki tekst | Ilość | Pozostało | Podst. t.JM | Cena |
  *   Wartość | Cena Mat. | Ilość Mat. | Nr Mat. dostawcy
  *
@@ -7,26 +7,26 @@
  * potwierdzi szczegóły na realnym przykładzie, zmienia się tylko funkcja wierszeSap().
  *
  * ZAŁOŻENIA DO POTWIERDZENIA z działem handlowym (na podstawie cennika i starych kart):
- *  1. "Numer linii" = numer linii ZAMÓWIENIA w SAP - nadaje go Synthos przy tworzeniu
+ *  1. "Numer linii" = numer linii ZAMÓWIENIA w SAP - nadaje go klient przy tworzeniu
  *     zamówienia (potwierdzone przez dział handlowy 2026-10-13), więc NIE pochodzi z cennika.
  *     Bierzemy go z pozycji (nr_linii_sap), a gdy pusty - z numeru linii zlecenia dla usług
  *     (linia_uslugi) albo materiałów (linia_materialy). Brak = pusta komórka do uzupełnienia w SAP.
- *  2. Materiał idzie pod uniwersalną usługę materiałową z ceną 1 zł/JD. Od wprowadzenia narzutu 12%
- *     indeks SAP to 5005843 (wcześniej 5004062 "Materiał branża mechaniczna +15%" - pod tym starym
- *     indeksem pozycje materiałowe wciąż są w cenniku, stąd osobna stała do ich rozpoznawania), więc Ilość = wartość z narzutem, Cena = 1.
+ *  2. Materiał idzie pod uniwersalną usługę materiałową z ceną 1 zł/JD (INDEKS_MATERIALU z ustawień;
+ *     pozycje materiałowe cennika mają starszy indeks INDEKS_MATERIALU_CENNIK, stąd osobna wartość
+ *     do ich rozpoznawania), więc Ilość = wartość z narzutem, Cena = 1.
  *     Dodatkowo wypełniamy Cena Mat. (cena jedn. z narzutem) i Ilość Mat. (sztuki),
  *     a Krótki tekst = nazwa materiału (max 40 znaków - limit krótkiego tekstu SAP).
- *  3. Dopłata procentowa (przezwojenie +10%) jest wliczona w cenę pozycji.
+ *  3. Dopłata procentowa (np. przezwojenie) jest wliczona w cenę pozycji.
  *  4. "Pozostało" i "Nr Mat. dostawcy" zostają puste.
- *  5. Materiał dostarczony przez Synthos (narzut 0%) nie jest eksportowany - brak wartości
+ *  5. Materiał dostarczony przez klienta (narzut 0%) nie jest eksportowany - brak wartości
  *     do rozliczenia. Materiał od innego wpisanego dostawcy jest eksportowany normalnie.
- *  7. Usługa obca: pozycja cennika "Usługa obca + 10%" (5001720, cena 1 zł/JD), więc - jak materiał -
+ *  7. Usługa obca: pozycja cennika usługi obcej (INDEKS_USLUGI_OBCEJ, cena 1 zł/JD), więc - jak materiał -
  *     Ilość = wartość z faktury z narzutem, Cena = 1, Krótki tekst = opis usługi.
- *  6. Pozycja spoza cennika: pusty "Numer linii" (Synthos nadaje go w SAP), indeks SAP
+ *  6. Pozycja spoza cennika: pusty "Numer linii" (klient nadaje go w SAP), indeks SAP
  *     jeśli kierownik go wpisał, opis/JM/cena wpisane ręcznie. Panel oznacza takie
  *     zlecenia do weryfikacji przez dział handlowy.
  */
-import { cenaJednMaterialu, cenaUslugi, czySynthos, grosze, podzialMaterialu, przydzielBraki, wartoscUslugi, wartoscUslugiObcej } from './obliczenia'
+import { cenaJednMaterialu, cenaUslugi, czyMaterialKlienta, grosze, podzialMaterialu, przydzielBraki, wartoscUslugi, wartoscUslugiObcej, nazwaKlienta } from './obliczenia'
 import type { Dostawca, PozycjaCennika } from './types'
 
 /** Pełny wiersz rozliczenia (11 pól z BRIEF 3.5) - z niego powstaje układ do wklejenia. */
@@ -53,11 +53,20 @@ export function ukladFiori(w: WierszSap): KomorkaSap[] {
   return [w[0], w[1], w[2], w[3], w[7], w[8], w[9], w[10]]
 }
 
-/** Indeks SAP, pod którym eksportujemy materiał (narzut 12%, zmiana 2026-10-19). */
-export const INDEKS_MATERIALU = '5005843'
-/** Stary indeks materiału (+15%) - tak są oznaczone pozycje materiałowe w cenniku z umowy. */
-export const INDEKS_MATERIALU_CENNIK = '5004062'
-export const INDEKS_USLUGI_OBCEJ = '5001720'
+/** Indeksy SAP z umowy - z tabeli ustawien w bazie (repozytorium jest publiczne), ustawiane przez
+ *  DostawcaSlownikow po zalogowaniu (ustawIndeksySap). Eksportowane jako zywe wiazania ESM:
+ *  importujacy widzi wartosc ustawiona pozniej.
+ *  INDEKS_MATERIALU - pod nim eksportujemy material; INDEKS_MATERIALU_CENNIK - stary indeks, ktorym
+ *  oznaczone sa pozycje materialowe w cenniku; INDEKS_USLUGI_OBCEJ - pozycja "usluga obca". */
+export let INDEKS_MATERIALU = ''
+export let INDEKS_MATERIALU_CENNIK = ''
+export let INDEKS_USLUGI_OBCEJ = ''
+
+export function ustawIndeksySap(material: string, materialCennik: string, uslugaObca: string) {
+  INDEKS_MATERIALU = material
+  INDEKS_MATERIALU_CENNIK = materialCennik
+  INDEKS_USLUGI_OBCEJ = uslugaObca
+}
 export const GRUPA_ROBOCIZNY = 310
 const MAKS_KROTKI_TEKST = 40
 
@@ -117,7 +126,7 @@ export interface LiniaSap {
   brak: boolean
 }
 
-/** Wszystkie pozycje materiałowe cennika (stary indeks 5004062) wg kategorii - do wyboru numeru linii. */
+/** Wszystkie pozycje materiałowe cennika (INDEKS_MATERIALU_CENNIK) wg kategorii - do wyboru numeru linii. */
 export type MaterialWgKategorii = Map<number, PozycjaCennika>
 
 /**
@@ -168,7 +177,7 @@ export function liniiSap(z: ZlecenieDoEksportu, materialy: MaterialWgKategorii):
   }
   const mat = kategoriaMaterialu(z, materialy)
   for (const m of [...z.pozycje_materialowe].sort((a, b) => a.kolejnosc - b.kolejnosc)) {
-    if (czySynthos(m.dostawca)) continue
+    if (czyMaterialKlienta(m.dostawca)) continue
     // Brak części ilości: linia sprzedana (reszta) + linia braku (brakujące sztuki) z tą samą ceną jednostkową.
     const { sprzedane, brak } = podzialMaterialu(m)
     const wiersz = (wartosc: number, ilosc: number): WierszSap => [
@@ -272,10 +281,10 @@ export function wierszeSzczegolow(z: ZlecenieDoEksportu): (string | number | nul
       Number(c.cena), grosze(ile * Number(c.cena)), null, null, null, null, null])
   }
   for (const m of [...z.pozycje_materialowe].sort((a, b) => a.kolejnosc - b.kolejnosc)) {
-    const synthos = czySynthos(m.dostawca)
-    const dostawca = synthos ? 'Synthos' : m.dostawca === 'bioerg' ? 'Bioerg' : m.dostawca
-    if (synthos) {
-      wynik.push([nr, z.nazwa, z.mpk, 'Materiał Synthos (bez rozliczenia)', null, '', m.nazwa, Number(m.ilosc), m.jm ?? '',
+    const materialKlienta = czyMaterialKlienta(m.dostawca)
+    const dostawca = materialKlienta ? (nazwaKlienta() || 'Klient') : m.dostawca === 'bioerg' ? 'Bioerg' : m.dostawca
+    if (materialKlienta) {
+      wynik.push([nr, z.nazwa, z.mpk, `Materiał ${nazwaKlienta() || 'klienta'} (bez rozliczenia)`, null, '', m.nazwa, Number(m.ilosc), m.jm ?? '',
         0, 0, 0, 0, 0, m.numer_faktury ?? '', dostawca])
       continue
     }

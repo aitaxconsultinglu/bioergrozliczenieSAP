@@ -1,4 +1,4 @@
-# Rozliczenia prac Synthos → SAP (Bioerg)
+# Rozliczenia prac → SAP (Bioerg)
 
 Aplikacja dla kierowników MPK P03–P09 i działu handlowego: zastępuje ręczny obieg kart
 rozliczeniowych w Excelu i generuje plik / schowek w sztywnym układzie importu do SAP.
@@ -21,7 +21,7 @@ Reguły pilnuje **baza** (triggery + RLS), nie tylko formularz:
 - złożenie wymaga numeru zamówienia SAP i tylu kompletnych kart remontowych, ile sztuk
   pozycji z kategorii oznaczonych „wymaga karty”;
 - ceny są zamrażane z cennika w chwili wpisu, stawki robocizny pochodzą wyłącznie z cennika;
-- materiał dostarczony przez Synthos ma zawsze narzut 0% i nie idzie do eksportu;
+- materiał dostarczony przez klienta ma zawsze narzut 0% i nie idzie do eksportu;
 - cały formularz zapisuje się jedną transakcją (`zapisz_zlecenie`), z ochroną przed
   nadpisaniem cudzego zapisu;
 - każda zmiana trafia do `audit_log` (zapis tylko przez triggery).
@@ -40,7 +40,7 @@ Podst. t.JM | Cena | Wartość | Cena Mat. | Ilość Mat. | Nr Mat. dostawcy` je
 
 ## Cennik
 
-`docs/cennik_synthos_pelny.csv` jest **poza repozytorium** (repo jest publiczne, cennik
+`docs/cennik_klienta.csv` jest **poza repozytorium** (repo jest publiczne, cennik
 kontraktowy - poufny). Import/aktualizacja: `python scripts/import_cennik.py <csv> > cennik.sql`
 i wykonanie SQL w Supabase. Import jest idempotentny.
 

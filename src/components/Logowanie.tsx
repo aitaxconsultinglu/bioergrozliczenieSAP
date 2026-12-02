@@ -57,7 +57,7 @@ export function Logowanie() {
           alt="Bioerg"
           className="mx-auto h-10 w-auto"
         />
-        <h1 className="mt-5 text-center text-lg font-semibold">Rozliczenia prac Synthos (SAP)</h1>
+        <h1 className="mt-5 text-center text-lg font-semibold">Rozliczenia prac (SAP)</h1>
         <p className="mt-1 text-center text-sm text-slate-600">
           {resetowanie ? 'Odzyskiwanie dostępu' : 'Zaloguj się służbowym adresem e-mail'}
         </p>

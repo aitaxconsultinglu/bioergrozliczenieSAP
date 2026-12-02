@@ -1,6 +1,6 @@
 import { CheckCircle2, CircleAlert, FileDown, Plus, Trash2 } from 'lucide-react'
 import { SZABLONY, brakiKarty, szablon, type ParametrySilnika, type Pole } from '@/lib/szablony'
-import { nowyKlucz } from '@/lib/obliczenia'
+import { nowyKlucz, nazwaKlienta } from '@/lib/obliczenia'
 import type { KartaRemontowa, Zalacznik } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { PoleWyboru } from '../PoleWyboru'
@@ -21,7 +21,7 @@ interface Props {
   /** Kolejny wolny numer karty; przesunięcie > 0 przy dodawaniu kilku kart naraz. */
   numerKarty: (przesuniecie: number) => string
   edycja: boolean
-  /** Pobranie PDF wskazanych kart (do załączenia w Synthosie). */
+  /** Pobranie PDF wskazanych kart (do załączenia u klienta). */
   pdf: (karty: KartaRemontowa[]) => void
   /** Skany kart wgrane jako PDF (wypełnione odręcznie na stanowisku remontu). */
   skany: Zalacznik[]
@@ -46,7 +46,7 @@ const tylkoParametry = (s: SilnikZPozycji): Record<string, string> => {
 export function nowaKarta(szablonId: string, numer: string, nazwa: string, mechanik: string): KartaRemontowa {
   return {
     klucz: nowyKlucz(), numer_karty: numer, szablon: szablonId, urzadzenie_nazwa: nazwa,
-    urzadzenie_typ: '', urzadzenie_nr: '', klient: 'Synthos', data_przyjecia: '', data_zakonczenia: '',
+    urzadzenie_typ: '', urzadzenie_nr: '', klient: nazwaKlienta(), data_przyjecia: '', data_zakonczenia: '',
     mechanik_przekazujacy: '', mechanik_przyjmujacy: mechanik, opis_uszkodzenia: '', dane: {},
   }
 }

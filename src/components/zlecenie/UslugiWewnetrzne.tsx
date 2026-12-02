@@ -19,7 +19,7 @@ interface Props {
 
 /**
  * Usługi wewnętrzne: pozycja z cennika wykonana przez inny dział (MPK), np. wyważanie, osiowanie
- * albo metrologia w P07. Do Synthosu idzie jak zwykła pozycja cennikowa (cena z umowy), a w aplikacji
+ * albo metrologia w P07. Do klienta idzie jak zwykła pozycja cennikowa (cena z umowy), a w aplikacji
  * i w arkuszu „Szczegóły” widać, które MPK ją wykonało - do rozliczenia wewnętrznego.
  * Zapisywane w pozycje_uslug z mpk_wykonawcy (jak kooperacja godzinowa, ale dla pozycji cennika).
  */
@@ -58,7 +58,7 @@ export function UslugiWewnetrzne({ uslugi, ustaw, mpkZlecenia, edycja }: Props) 
             <thead>
               <tr>
                 <th className="komorka-naglowek w-28">MPK wykonawcy</th>
-                <th className="komorka-naglowek w-16" title="Numer linii zamówienia SAP (nadaje Synthos). Puste = numer linii usług z nagłówka zlecenia.">Nr linii</th>
+                <th className="komorka-naglowek w-16" title="Numer linii zamówienia SAP (nadaje klient). Puste = numer linii usług z nagłówka zlecenia.">Nr linii</th>
                 <th className="komorka-naglowek">Usługa (cennik)</th>
                 <th className="komorka-naglowek w-20 text-right">Ilość</th>
                 <th className="komorka-naglowek w-12">JM</th>

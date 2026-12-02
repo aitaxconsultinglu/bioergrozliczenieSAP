@@ -1,6 +1,6 @@
-"""Generuje SQL importu cennika Synthos z pliku CSV (eksport z SAP, separator ';').
+"""Generuje SQL importu cennika klienta z pliku CSV (eksport z SAP, separator ';').
 
-Uzycie:  python scripts/import_cennik.py docs/cennik_synthos_pelny.csv > cennik.sql
+Uzycie:  python scripts/import_cennik.py docs/cennik_klienta.csv > cennik.sql
 Wynik wykonac w Supabase (SQL editor). Import jest idempotentny: istniejace pozycje
 (kategoria + numer linii) dostaja nowy opis/cene, niczego nie usuwa.
 
@@ -65,4 +65,4 @@ def main(path: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "docs/cennik_synthos_pelny.csv")
+    main(sys.argv[1] if len(sys.argv) > 1 else "docs/cennik_klienta.csv")

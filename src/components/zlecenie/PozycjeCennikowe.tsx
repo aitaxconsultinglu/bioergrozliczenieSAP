@@ -92,7 +92,7 @@ export function PozycjeCennikowe({ uslugi, ustaw, szablonZlecenia, edycja }: Pro
           <table className="w-full border-collapse">
             <thead>
               <tr>
-                <th className="komorka-naglowek w-16" title="Numer linii zamówienia SAP (nadaje Synthos). Puste = numer linii usług z nagłówka zlecenia.">Nr linii</th>
+                <th className="komorka-naglowek w-16" title="Numer linii zamówienia SAP (nadaje klient). Puste = numer linii usług z nagłówka zlecenia.">Nr linii</th>
                 <th className="komorka-naglowek w-24">Indeks SAP</th>
                 <th className="komorka-naglowek">Pozycja</th>
                 <th className="komorka-naglowek w-20 text-right">Ilość</th>
@@ -222,7 +222,7 @@ export function PozycjeCennikowe({ uslugi, ustaw, szablonZlecenia, edycja }: Pro
               <Search className="pointer-events-none absolute left-2.5 top-2 h-4 w-4 text-slate-400" />
               <input
                 className="pole pl-8"
-                placeholder="Szukaj w cenniku: np. „3x9k”, „siln 7,5 1400”, „uszczelek”, „5000161”"
+                placeholder="Szukaj w cenniku: np. „3x9k”, „siln 7,5 1400”, „uszczelek” albo indeks SAP"
                 value={fraza}
                 onChange={(e) => setFraza(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && wyniki.length === 1) dodaj(wyniki[0].id) }}

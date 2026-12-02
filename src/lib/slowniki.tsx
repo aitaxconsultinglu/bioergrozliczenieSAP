@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { ustawNazweKlienta } from './obliczenia'
+import { ustawDoplatePrzezwojenia } from './szablony'
 import { supabase } from './supabase'
 import type { Kategoria, PozycjaCennika, Stawka } from './types'
-import { INDEKS_MATERIALU_CENNIK, type MaterialWgKategorii } from './eksportSap'
+import { INDEKS_MATERIALU_CENNIK, ustawIndeksySap, type MaterialWgKategorii } from './eksportSap'
 
 interface Slowniki {
   kategorie: Map<number, Kategoria>
@@ -54,7 +56,8 @@ export function DostawcaSlownikow({ children }: { children: ReactNode }) {
         supabase.from('cennik_kategorie').select('*').order('nr_pozycji'),
         supabase.from('stawki_robocizny').select('*').order('numer_linii'),
         supabase.from('mpk').select('kod, nazwa').eq('aktywne', true).order('kod'),
-        supabase.from('ustawienia').select('klucz, wartosc').in('klucz', ['narzut_material_proc', 'narzut_uslugi_obce_proc']),
+        supabase.from('ustawienia').select('klucz, wartosc').in('klucz', ['narzut_material_proc', 'narzut_uslugi_obce_proc', 'nazwa_klienta', 'indeks_sap_materialu',
+          'indeks_sap_materialu_cennik', 'indeks_sap_uslugi_obcej', 'doplata_przezwojenie_proc']),
       ])
       if (kat.error) throw kat.error
       if (st.error) throw st.error
@@ -63,7 +66,13 @@ export function DostawcaSlownikow({ children }: { children: ReactNode }) {
       setKategorie(kat.data as Kategoria[])
       setStawki((st.data as Stawka[]).map((s) => ({ ...s, cena: Number(s.cena) })))
       setMpk(m.data ?? [])
+      const tekst = (k: string) => String((ust.data ?? []).find((u) => u.klucz === k)?.wartosc ?? '')
+      ustawIndeksySap(tekst('indeks_sap_materialu'), tekst('indeks_sap_materialu_cennik'),
+        tekst('indeks_sap_uslugi_obcej'))
       for (const u of ust.data ?? []) {
+        if (u.klucz === 'nazwa_klienta') { ustawNazweKlienta(String(u.wartosc ?? '')); continue }
+        if (u.klucz.startsWith('indeks_sap_')) continue
+        if (u.klucz === 'doplata_przezwojenie_proc') { ustawDoplatePrzezwojenia(Number(u.wartosc) || 0); continue }
         const n = Number(u.wartosc)
         if (!Number.isFinite(n)) continue
         if (u.klucz === 'narzut_material_proc') setNarzutDomyslny(n)

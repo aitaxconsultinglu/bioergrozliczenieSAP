@@ -1,5 +1,5 @@
-# Cennik kontraktowy Synthos - poufny, ladowany wprost do Supabase (repo jest publiczne)
-docs/cennik_synthos_pelny.csv
+# Cennik kontraktowy - poufny, ladowany wprost do Supabase (repo jest publiczne)
+docs/cennik_klienta.csv
 *.csv
 *.xlsx
 
@@ -16,3 +16,7 @@ docs/*.local.md
 *.docx
 *.xlsx
 *.xls
+
+# Migracje bazy (logika rozliczen, nazwy z umowy) - tylko lokalnie; zrodlem jest baza Supabase.
+supabase/migrations/
+docs/*.csv

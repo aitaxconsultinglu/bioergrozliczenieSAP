@@ -48,7 +48,7 @@ export function Cennik({ profil }: { profil: Profil }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">Cennik kontraktowy Synthos</h2>
+        <h2 className="text-lg font-semibold">Cennik kontraktowy</h2>
         <p className="text-sm text-slate-500">{pozycje.length} pozycji w {kategorie.size} kategoriach. Ceny i indeksy SAP są źródłem prawdy dla wszystkich rozliczeń.</p>
       </div>
       {blad && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{blad}</p>}

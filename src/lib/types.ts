@@ -1,7 +1,7 @@
 export type Rola = 'kierownik' | 'handlowiec'
 export type StatusZlecenia = 'roboczy' | 'zlozony' | 'zwrocony' | 'wyeksportowany' | 'braki_zgloszone' | 'zakonczony' | 'anulowany'
 export type StatusBraku = 'zgloszony' | 'uzupelniony' | 'rozliczony'
-/** 'bioerg', 'synthos' albo dowolny wpisany tekst (lista jest otwarta). */
+/** 'bioerg', 'klient' albo dowolny wpisany tekst (lista jest otwarta). */
 export type Dostawca = string
 
 export interface Profil {
@@ -82,7 +82,7 @@ export interface PozycjaUslugi {
   wlasny_indeks?: string | null
   /** null/undefined = jak w kategorii cennika; false = karta niepotrzebna mimo kategorii */
   wymaga_karty?: boolean | null
-  /** Nr linii zamówienia SAP dla tej pozycji (nadaje Synthos); pusty = nr linii zlecenia */
+  /** Nr linii zamówienia SAP dla tej pozycji (nadaje klient); pusty = nr linii zlecenia */
   nr_linii_sap?: number | null
   doplata_proc: number
   doplata_opis: string | null
@@ -106,7 +106,7 @@ export interface PozycjaMaterialowa {
   brak_ilosc?: number
 }
 
-/** Usługa obca (np. wyważanie zlecone firmie zewnętrznej) - sprzedawana z narzutem, w SAP pod „Usługa obca + 10%”. */
+/** Usługa obca (np. wyważanie zlecone firmie zewnętrznej) - sprzedawana z narzutem, w SAP pod pozycją usługi obcej z umowy. */
 export interface UslugaObca {
   id?: number
   klucz: string

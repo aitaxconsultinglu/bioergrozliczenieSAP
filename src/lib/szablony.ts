@@ -63,7 +63,7 @@ export const SZABLONY: Record<string, Szablon> = {
       urzadzenie_nazwa: 'Nazwa urządzenia',
       urzadzenie_typ: 'Typ urządzenia',
       urzadzenie_nr: 'Nr fabryczny / inwentarzowy',
-      mechanik_przekazujacy: 'Mechanik przekazujący (Synthos)',
+      mechanik_przekazujacy: 'Mechanik przekazujący (klient)',
       mechanik_przyjmujacy: 'Mechanik przyjmujący (Bioerg)',
       opis_uszkodzenia: 'Opis uszkodzenia',
     },
@@ -96,12 +96,12 @@ export const SZABLONY: Record<string, Szablon> = {
   silnik: {
     id: 'silnik',
     nazwa: 'Silnik elektryczny',
-    opis: 'Karta rozliczeniowa silnika: parametry, przezwojenie +10%, podmiany.',
+    opis: 'Karta rozliczeniowa silnika: parametry, przezwojenie, podmiany.',
     etykiety: {
       urzadzenie_nazwa: 'Silnik (nazwa / opis)',
       urzadzenie_typ: 'Typ silnika',
       urzadzenie_nr: 'Numer silnika',
-      mechanik_przekazujacy: 'Przekazał (Synthos)',
+      mechanik_przekazujacy: 'Przekazał (klient)',
       mechanik_przyjmujacy: 'Wykonał / przyjął (Bioerg)',
       opis_uszkodzenia: 'Opis uszkodzenia',
     },
@@ -129,7 +129,9 @@ export const SZABLONY: Record<string, Szablon> = {
       { klucz: 'proba', etykieta: 'Próba biegu jałowego', pomiar: { klucz: 'pobor_pradu_a', etykieta: 'Pobór prądu', jednostka: 'A' } },
       { klucz: 'malowanie', etykieta: 'Malowanie' },
     ],
-    doplaty: [{ opis: 'Przezwojenie', proc: 10 }],
+    // Wysokosc doplaty z umowy jest w ustawieniach bazy (doplata_przezwojenie_proc) - patrz
+    // ustawDoplatePrzezwojenia; tu tylko jej opis.
+    doplaty: [{ opis: 'Przezwojenie', proc: 0 }],
   },
   inne: {
     id: 'inne',
@@ -139,7 +141,7 @@ export const SZABLONY: Record<string, Szablon> = {
       urzadzenie_nazwa: 'Nazwa urządzenia / obiektu',
       urzadzenie_typ: 'Rodzaj / typ',
       urzadzenie_nr: 'Numer / oznaczenie',
-      mechanik_przekazujacy: 'Przekazał (Synthos)',
+      mechanik_przekazujacy: 'Przekazał (klient)',
       mechanik_przyjmujacy: 'Wykonał / przyjął (Bioerg)',
       opis_uszkodzenia: 'Opis usterki / zlecenia',
     },
@@ -205,4 +207,11 @@ export function parametrySilnika(opis: string): ParametrySilnika {
   const obr = /(\d{2,5}(?:\s*-\s*\d{2,5})?)\s*(?:obr|ob|o)\s*\/\s*min/i.exec(opis)
   if (obr) wynik.obroty = obr[1].replace(/\s/g, '')
   return wynik
+}
+
+/** Doplata za przezwojenie z ustawien w bazie (repo jest publiczne) - wywoluje DostawcaSlownikow. */
+export function ustawDoplatePrzezwojenia(proc: number) {
+  for (const sz of Object.values(SZABLONY)) {
+    for (const d of sz.doplaty) if (d.opis === 'Przezwojenie') d.proc = proc
+  }
 }

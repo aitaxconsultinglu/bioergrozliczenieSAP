@@ -4,6 +4,7 @@ import { zl } from '@/lib/format'
 import { grosze, nowyKlucz, wartoscUslugiObcej } from '@/lib/obliczenia'
 import type { UslugaObca, Zalacznik } from '@/lib/types'
 import { PoleLiczby } from '../PoleLiczby'
+import { INDEKS_USLUGI_OBCEJ } from '@/lib/eksportSap'
 import { Zalaczniki } from '../Zalaczniki'
 
 interface Props {
@@ -18,7 +19,7 @@ interface Props {
 }
 
 /**
- * Usługi obce (praca zlecona firmie zewnętrznej) - refakturowane z narzutem (domyślnie 10%).
+ * Usługi obce (praca zlecona firmie zewnętrznej) - refakturowane z narzutem domyślnym z ustawień.
  * Do SAP obowiązkowo idzie skan faktury, więc przy każdej zapisanej usłudze można go wgrać.
  */
 export function TabelaUslugObcych({ uslugi, ustaw, edycja, zlecenieId, zalaczniki, mozeDodacZalacznik, mozeUsunacZalacznik, odswiezZalaczniki }: Props) {
@@ -113,7 +114,7 @@ export function TabelaUslugObcych({ uslugi, ustaw, edycja, zlecenieId, zalacznik
       )}
       {!edycja && uslugi.length === 0 && <p className="text-sm text-slate-500">Brak usług obcych.</p>}
       <p className="text-xs text-slate-500">
-        Narzut domyślny: <strong>{narzutUslugObcych}%</strong>. W SAP pozycja „Usługa obca + 10%” (indeks 5001720). Do każdej usługi wgraj skan faktury - w SAP jest obowiązkowy;
+        Narzut domyślny: <strong>{narzutUslugObcych}%</strong>. W SAP pozycja usługi obcej z umowy (indeks {INDEKS_USLUGI_OBCEJ}). Do każdej usługi wgraj skan faktury - w SAP jest obowiązkowy;
         wiersze bez skanu są podświetlone.
       </p>
     </div>

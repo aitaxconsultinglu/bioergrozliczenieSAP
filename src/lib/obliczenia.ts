@@ -10,7 +10,7 @@ export function grosze(x: number) {
   return (Math.sign(setne) * Math.round(Math.abs(setne))) / 100
 }
 
-/** Cena jednostkowa pozycji usługi po dopłacie (np. przezwojenie +10%). */
+/** Cena jednostkowa pozycji usługi po dopłacie (np. przezwojenie). */
 export function cenaUslugi(p: Pick<PozycjaUslugi, 'doplata_proc'>, cenaCennikowa: number) {
   return grosze(cenaCennikowa * (1 + (p.doplata_proc || 0) / 100))
 }
@@ -21,7 +21,7 @@ export function wartoscUslugi(p: Pick<PozycjaUslugi, 'ilosc' | 'doplata_proc'>, 
 
 /**
  * Materiał: wpisywana jest ŁĄCZNA wartość z faktury (tak jak w dotychczasowym Excelu),
- * narzut liczony od niej. Materiał dostarczony przez Synthos ma narzut 0 (pilnuje tego
+ * narzut liczony od niej. Materiał dostarczony przez klienta ma narzut 0 (pilnuje tego
  * też trigger w bazie) i nie trafia do eksportu wartościowego. Inny wpisany dostawca
  * (np. "z demontażu") liczy się normalnie, z narzutem ustawionym w wierszu.
  */
@@ -55,12 +55,27 @@ export function podzialMaterialu(m: Pick<PozycjaMaterialowa, 'wartosc_zakupu' | 
   }
 }
 
-/** Materiał Synthos rozpoznajemy po nazwie dostawcy - tak samo jak funkcja czy_synthos() w bazie. */
-export function czySynthos(dostawca: string | null | undefined) {
-  return /synthos/i.test(dostawca ?? '')
+/** Nazwa klienta (zleceniodawcy) z tabeli ustawien w bazie - nie z kodu, bo repozytorium jest
+ *  publiczne. Ustawia ja DostawcaSlownikow po zalogowaniu; do tego czasu pusta. */
+let NAZWA_KLIENTA = ''
+
+export function ustawNazweKlienta(nazwa: string) {
+  NAZWA_KLIENTA = (nazwa ?? '').trim()
 }
 
-/** Usługa obca: wartość netto z faktury + narzut (domyślnie 10%). */
+export function nazwaKlienta() {
+  return NAZWA_KLIENTA
+}
+
+/** Material dostarczony przez klienta: wartosc 'klient' z listy albo dostawca zawierajacy nazwe
+ *  klienta - tak samo rozpoznaje go funkcja w bazie. Bez narzutu i bez wartosci w eksporcie. */
+export function czyMaterialKlienta(dostawca: string | null | undefined) {
+  const d = (dostawca ?? '').trim().toLowerCase()
+  if (d === 'klient') return true
+  return NAZWA_KLIENTA !== '' && d.includes(NAZWA_KLIENTA.toLowerCase())
+}
+
+/** Usługa obca: wartość netto z faktury + narzut (domyślny z ustawień). */
 export function wartoscUslugiObcej(u: Pick<UslugaObca, 'wartosc_zakupu' | 'narzut_proc'>) {
   return grosze(u.wartosc_zakupu * (1 + (u.narzut_proc || 0) / 100))
 }
@@ -151,7 +166,7 @@ export function policzSumy(
     if (poz.nr_pozycji === 310) robocizna += w
     else pozycjeCennikowe += w
   }
-  const doRozliczenia = materialy.filter((m) => !czySynthos(m.dostawca))
+  const doRozliczenia = materialy.filter((m) => !czyMaterialKlienta(m.dostawca))
   const mat = doRozliczenia.reduce((s, m) => s + podzialMaterialu(m).sprzedane.wartosc, 0)
   braki += doRozliczenia.reduce((s, m) => s + podzialMaterialu(m).brak.wartosc, 0)
   const obce = uslugiObce.reduce((s, u) => s + wartoscUslugiObcej(u), 0)

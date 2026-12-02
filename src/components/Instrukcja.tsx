@@ -25,7 +25,7 @@ export function Instrukcja({ profil }: { profil: Profil }) {
       <div>
         <h2 className="text-lg font-semibold">Instrukcja</h2>
         <p className="text-sm text-slate-500">
-          Jak rozliczyć pracę dla Synthos od karty kierownika do wpisu w SAP. Publiczna wersja do wysłania innym (bez logowania):{' '}
+          Jak rozliczyć pracę dla klienta od karty kierownika do wpisu w SAP. Publiczna wersja do wysłania innym (bez logowania):{' '}
           <a className="text-blekit-ciemny underline" href={`${import.meta.env.BASE_URL}instrukcja.html`} target="_blank" rel="noopener">
             {`${window.location.origin}${import.meta.env.BASE_URL}instrukcja.html`}
           </a>
@@ -46,7 +46,7 @@ export function Instrukcja({ profil }: { profil: Profil }) {
             (albo pobiera plik XLSX).
           </li>
           <li className="rounded-md bg-slate-50 p-3 text-sm">
-            <p className="font-semibold">3. SAP Synthos</p>
+            <p className="font-semibold">3. SAP klienta</p>
             Dział handlowy wkleja linie w rozliczenie zamówienia w SAP i oznacza zlecenie w aplikacji jako
             <strong> „wyeksportowane”</strong>.
           </li>
@@ -74,7 +74,7 @@ export function Instrukcja({ profil }: { profil: Profil }) {
               <strong> Pozycja zamówienia</strong>: końcówka typu -10 / -20, jeśli zamówienie ma kilka pozycji.
               <strong> Konto</strong> (np. URR/1/2026/BZ), <strong>Mechanik</strong>, daty.</p>
             <p><strong>Rodzaj karty</strong>: pompa/urządzenie, silnik elektryczny albo „inne” dla nietypowej pracy.</p>
-            <p><strong>Nr linii zam. - usługi / materiały</strong>: numery linii nadaje Synthos przy tworzeniu zamówienia w SAP (często 10 dla usług i 20 dla materiału). Przepisz je z zamówienia.
+            <p><strong>Nr linii zam. - usługi / materiały</strong>: numery linii nadaje klient przy tworzeniu zamówienia w SAP (często 10 dla usług i 20 dla materiału). Przepisz je z zamówienia.
               Jeśli ich nie znasz, zostaw puste - dział handlowy uzupełni je w SAP. Inny numer dla pojedynczej pozycji wpiszesz w kolumnie „Nr linii”.</p>
             <p><strong>Dokument</strong>: jaki dokument jest potrzebny do rozliczenia - karta remontowa (albo od razu jej numer), protokół z wyważania, protokół pomiarów itp.
               Dział handlowy widzi to pole na liście zleceń (kolumna „Dokument”, z filtrem) i od razu wie, czy zlecenie jest kompletne.</p>
@@ -82,7 +82,7 @@ export function Instrukcja({ profil }: { profil: Profil }) {
           <Krok nr={3} tytul="Robocizna wg cennika">
             <p>Wpisz w wyszukiwarkę fragment nazwy z umowy, np. <em>„3x9k”</em>, <em>„siln 7,5 1400”</em> albo <em>„uszczelek”</em>, i kliknij pozycję.
               <strong> Ilość</strong> to liczba sztuk (5 pomp = 5). Cena podstawia się sama z cennika.</p>
-            <p><strong>Dopłata</strong>: przy silniku wybierz „Przezwojenie +10%”, a każdą inną dopłatę wpisz przez „inna (wpisz)”.
+            <p><strong>Dopłata</strong>: przy silniku wybierz „Przezwojenie” (stawka z umowy), a każdą inną dopłatę wpisz przez „inna (wpisz)”.
               Pod pozycją możesz dopisać uwagi, np. wykaz uszczelek albo numery urządzeń.</p>
             <p>Kolumna <strong>„Karta”</strong>: zaznaczona, gdy pozycja wymaga karty remontowej. Dla pomp, przekładni i silników zaznacza się sama, ale możesz ją odznaczyć, jeśli w tym zleceniu karta nie jest potrzebna.</p>
             <p>Pracy nie ma w cenniku? Użyj przycisku <strong>„Pozycja spoza cennika”</strong> i wpisz opis oraz cenę ręcznie. Dział handlowy zobaczy ją oznaczoną do sprawdzenia.</p>
@@ -100,12 +100,12 @@ export function Instrukcja({ profil }: { profil: Profil }) {
             <p>Zacznij pisać nazwę, np. „łożysko 6308”. Aplikacja pokaże pasujące towary z <strong>cenami zakupu z Optimy</strong> (dokument PZ/FZ, dostawca, miesiąc)
               i z wcześniejszych rozliczeń, do 5 ostatnich zakupów na towar. Kliknij cenę, a wstawią się nazwa, cena zakupu i dokument.</p>
             <p>Możesz też wpisać ręcznie <strong>cenę za jednostkę</strong> albo <strong>łączną wartość z faktury</strong>, a drugie pole policzy się samo.
-              Narzut (domyślnie 12%) i wartość z narzutem liczą się automatycznie i są widoczne w osobnych kolumnach. Enter w ostatniej kolumnie dodaje wiersz.</p>
-            <p><strong>Dostarczył</strong>: Bioerg, <strong>Synthos (narzut 0%, nie idzie do rozliczenia)</strong> albo „inne (wpisz)”, np. „z demontażu”. Przy innym dostawcy narzut ustawiasz sam.</p>
+              Narzut (domyślny z ustawień) i wartość z narzutem liczą się automatycznie i są widoczne w osobnych kolumnach. Enter w ostatniej kolumnie dodaje wiersz.</p>
+            <p><strong>Dostarczył</strong>: Bioerg, <strong>klient (narzut 0%, nie idzie do rozliczenia)</strong> albo „inne (wpisz)”, np. „z demontażu”. Przy innym dostawcy narzut ustawiasz sam.</p>
           </Krok>
           <Krok nr="5a" tytul="Usługi obce">
             <p>Praca zlecona firmie zewnętrznej (np. wyważanie, regeneracja): opis, wykonawca, nr faktury i wartość netto z faktury.
-              Narzut <strong>10%</strong> liczy się sam; w SAP pozycja „Usługa obca + 10%”. Po zapisaniu zlecenia przy każdej usłudze wgraj <strong>skan faktury</strong>
+              Narzut domyślny liczy się sam; w SAP pozycja usługi obcej z umowy. Po zapisaniu zlecenia przy każdej usłudze wgraj <strong>skan faktury</strong>
               (w SAP jest obowiązkowy) - wiersze bez skanu są podświetlone.</p>
           </Krok>
           <Krok nr={6} tytul="Karty remontowe">
@@ -116,7 +116,7 @@ export function Instrukcja({ profil }: { profil: Profil }) {
               i nie trzeba nic przepisywać. Jeśli w jednym pliku jest kilka kart, ustaw ich liczbę. Skan można wgrać od razu przy nowym zleceniu (zapisze się samo jako robocze)
               albo <strong>dołożyć później, także po złożeniu</strong> zlecenia. Swój skan kierownik może usunąć do czasu eksportu do SAP.</p>
             <p>W karcie w aplikacji wymagane są tylko numer karty, urządzenie i data zakończenia - bez kontroli końcowej i osoby przyjmującej. Przy silnikach elektrycznych moc, napięcie i obroty uzupełniają się same z indeksu silnika z cennika.</p>
-            <p>Przycisk <strong>PDF</strong> przy karcie pobiera ją jako plik do załączenia w Synthosie. „PDF wszystkich kart” daje jeden plik z kartami całego zlecenia.</p>
+            <p>Przycisk <strong>PDF</strong> przy karcie pobiera ją jako plik do załączenia u klienta. „PDF wszystkich kart” daje jeden plik z kartami całego zlecenia.</p>
           </Krok>
           <Krok nr={7} tytul="Braki godzin">
             <p>Brakujące godziny wpisujesz w czerwonym wierszu „w tym brak” pod stanowiskiem w siatce robocizny (krok 4), przy właściwej porze dnia.
@@ -185,12 +185,12 @@ export function Instrukcja({ profil }: { profil: Profil }) {
             </Krok>
             <Krok nr={6} tytul="Braki godzin, cennik, użytkownicy">
               <p><strong>Braki godzin</strong>: lista zgłoszonych braków z podsumowaniem na MPK. Zmieniasz w niej status: zgłoszony → uzupełniony przez klienta → rozliczony.</p>
-              <p><strong>Cennik</strong>: podgląd umowy, <strong>domyślny narzut na materiał</strong> (obecnie 12%) i ustawienie, które kategorie domyślnie wymagają karty remontowej.</p>
+              <p><strong>Cennik</strong>: podgląd umowy, <strong>domyślny narzut na materiał</strong> i ustawienie, które kategorie domyślnie wymagają karty remontowej.</p>
               <p><strong>Użytkownicy</strong>: zakładanie kont (hasło tymczasowe pokazuje się raz), zmiana roli (kierownik / dział handlowy), przypisywanie MPK kierownikom, reset hasła.</p>
             </Krok>
           </ol>
           <Uwaga>
-            Układ eksportu jest wstępny: numer linii z zamówienia (wpisany przez kierownika albo pusty), materiał jako pozycja 5005843 (od narzutu 12%; wcześniej 5004062) z ilością = wartość z narzutem po 1 zł.
+            Układ eksportu jest wstępny: numer linii z zamówienia (wpisany przez kierownika albo pusty), materiał jako uniwersalna pozycja materiałowa z umowy z ilością = wartość z narzutem po 1 zł.
             Sprawdź go na pierwszych zleceniach i zgłoś, czym różni się od tego, co faktycznie wklejasz do SAP. Poprawka jest szybka.
           </Uwaga>
         </section>

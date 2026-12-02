@@ -4,9 +4,9 @@ import { supabase } from '@/lib/supabase'
 import { useSlowniki } from '@/lib/slowniki'
 import { komunikatPL } from '@/lib/config'
 import { ETYKIETY_STATUSU, KOLORY_STATUSU, dataGodzinaPL, zl } from '@/lib/format'
-import { czySynthos, grosze, nowyKlucz, podzialMaterialu, policzSumy } from '@/lib/obliczenia'
+import { czyMaterialKlienta, grosze, nowyKlucz, podzialMaterialu, policzSumy, nazwaKlienta } from '@/lib/obliczenia'
 import { SZABLONY, brakiKarty, parametrySilnika, szablon } from '@/lib/szablony'
-import { KOLUMNY_KWOT, KOLUMNY_SAP, ukladFiori, etykietaZamowienia, liniiSap, plikXlsx, pobierz, tekstDoSchowka, type ZlecenieDoEksportu } from '@/lib/eksportSap'
+import { INDEKS_MATERIALU, KOLUMNY_KWOT, KOLUMNY_SAP, ukladFiori, etykietaZamowienia, liniiSap, plikXlsx, pobierz, tekstDoSchowka, type ZlecenieDoEksportu } from '@/lib/eksportSap'
 import type {
   BrakGodzin, KartaRemontowa, PozycjaMaterialowa, PozycjaUslugi, Profil, StatusZlecenia, Zlecenie, UslugaObca, Zalacznik,
 } from '@/lib/types'
@@ -90,7 +90,7 @@ function zBazy(z: any): Stan {
     })),
     karty: [...(z.karty_remontowe ?? [])].sort((a: any, b: any) => a.utworzono.localeCompare(b.utworzono)).map((k: any) => ({
       id: k.id, klucz: `k${k.id}`, numer_karty: k.numer_karty ?? '', szablon: k.szablon, urzadzenie_nazwa: k.urzadzenie_nazwa ?? '',
-      urzadzenie_typ: k.urzadzenie_typ ?? '', urzadzenie_nr: k.urzadzenie_nr ?? '', klient: k.klient ?? 'Synthos',
+      urzadzenie_typ: k.urzadzenie_typ ?? '', urzadzenie_nr: k.urzadzenie_nr ?? '', klient: k.klient ?? nazwaKlienta(),
       data_przyjecia: k.data_przyjecia ?? '', data_zakonczenia: k.data_zakonczenia ?? '',
       mechanik_przekazujacy: k.mechanik_przekazujacy ?? '', mechanik_przyjmujacy: k.mechanik_przyjmujacy ?? '',
       opis_uszkodzenia: k.opis_uszkodzenia ?? '', dane: k.dane ?? {},
@@ -268,7 +268,7 @@ export function EdytorZlecenia({ zlecenieId, profil, zamknij, otworzInne }: Prop
     if (mat.some((m) => !m.nazwa.trim())) return 'Uzupełnij nazwę materiału we wszystkich wierszach (albo usuń puste wiersze).'
     if (mat.some((m) => !(m.ilosc > 0))) return 'Ilość materiału musi być większa od zera.'
     if (uslugiObce.some((u) => u.wartosc_zakupu > 0 && !u.opis.trim())) return 'Wpisz opis usługi obcej (albo usuń pusty wiersz).'
-    if (mat.some((m) => !m.dostawca.trim())) return 'Wpisz, kto dostarczył materiał (albo wybierz Bioerg / Synthos).'
+    if (mat.some((m) => !m.dostawca.trim())) return 'Wpisz, kto dostarczył materiał (albo wybierz Bioerg / klient).'
     return null
   }
 
@@ -567,12 +567,12 @@ export function EdytorZlecenia({ zlecenieId, profil, zamknij, otworzInne }: Prop
               inputMode="numeric" onChange={(e) => ustawNaglowek({ pozycja_zamowienia: e.target.value.trim() })} />
           </label>
           <label className="block">
-            <span className="etykieta" title="Numer linii nadaje Synthos przy tworzeniu zamówienia w SAP - przepisz go z zamówienia. Puste = uzupełnisz w SAP.">Nr linii zam. - usługi</span>
+            <span className="etykieta" title="Numer linii nadaje klient przy tworzeniu zamówienia w SAP - przepisz go z zamówienia. Puste = uzupełnisz w SAP.">Nr linii zam. - usługi</span>
             <input className="pole" disabled={!edycja} value={naglowek.linia_uslugi} placeholder="np. 10" inputMode="numeric"
               onChange={(e) => ustawNaglowek({ linia_uslugi: e.target.value.trim() })} />
           </label>
           <label className="block">
-            <span className="etykieta" title="Numer linii zamówienia SAP dla materiałów (najczęściej 20) - nadaje Synthos.">Nr linii zam. - materiały</span>
+            <span className="etykieta" title="Numer linii zamówienia SAP dla materiałów (najczęściej 20) - nadaje klient.">Nr linii zam. - materiały</span>
             <input className="pole" disabled={!edycja} value={naglowek.linia_materialy} placeholder="np. 20" inputMode="numeric"
               onChange={(e) => ustawNaglowek({ linia_materialy: e.target.value.trim() })} />
           </label>
@@ -685,14 +685,14 @@ export function EdytorZlecenia({ zlecenieId, profil, zamknij, otworzInne }: Prop
             </tbody>
           </table>
           {(() => {
-            const mat = bezPustychMaterialow(materialy).filter((m) => !czySynthos(m.dostawca)).map((m) => podzialMaterialu(m).sprzedane)
+            const mat = bezPustychMaterialow(materialy).filter((m) => !czyMaterialKlienta(m.dostawca)).map((m) => podzialMaterialu(m).sprzedane)
             if (!mat.some((m) => m.ilosc > 0)) return null
             const zakup = grosze(mat.reduce((s, m) => s + m.zakup, 0))
             const razem = grosze(mat.reduce((s, m) => s + m.wartosc, 0))
             return (
               <p className="mt-2 rounded bg-slate-50 px-3 py-2 text-xs text-slate-600">
                 Materiał: zakup <strong>{zl(zakup)} zł</strong> + narzut <strong>{zl(grosze(razem - zakup))} zł</strong> = <strong>{zl(razem)} zł</strong>.
-                W SAP idzie pod usługą 5005843 (cena cennikowa 1 zł/JD), więc „Ilość” = wartość z narzutem, a „Cena Mat.” = cena jednostkowa z narzutem.
+                W SAP idzie pod usługą {INDEKS_MATERIALU} (cena cennikowa 1 zł/JD), więc „Ilość” = wartość z narzutem, a „Cena Mat.” = cena jednostkowa z narzutem.
               </p>
             )
           })()}
@@ -704,7 +704,7 @@ export function EdytorZlecenia({ zlecenieId, profil, zamknij, otworzInne }: Prop
           )}
           {podgladSap.some((w) => w[0] === null) && (
             <p className="mt-2 rounded bg-amber-50 px-3 py-2 text-xs text-amber-900">
-              Brak numeru linii zamówienia w części wierszy - numer nadaje Synthos w zamówieniu. Wpisz go w nagłówku („Nr linii zam.”) albo uzupełnij w SAP po wklejeniu.
+              Brak numeru linii zamówienia w części wierszy - numer nadaje klient w zamówieniu. Wpisz go w nagłówku („Nr linii zam.”) albo uzupełnij w SAP po wklejeniu.
             </p>
           )}
           <Button className="mr-2 mt-2" wariant="akcent" onClick={() => void pobierzXlsx()}>
