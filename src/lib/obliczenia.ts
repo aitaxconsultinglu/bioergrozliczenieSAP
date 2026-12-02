@@ -74,6 +74,8 @@ export interface Sumy {
   razem: number
   /** Wartość braków: godzin i materiału, których zamawiający nie założył w zamówieniu. */
   braki: number
+  /** Część `razem` wykonana przez inne MPK (kooperacja godzinowa i usługi wewnętrzne), wg MPK wykonawcy. */
+  kooperacja: Record<string, number>
 }
 
 /** Brak godzin w komórce siatki: stawka (stanowisko x pora) i liczba brakujących rbg. */
@@ -120,6 +122,10 @@ export function policzSumy(
   let robocizna = 0
   let pozycjeCennikowe = 0
   let braki = 0
+  const kooperacja: Record<string, number> = {}
+  const dodajKooperacje = (mpk: string | null | undefined, w: number) => {
+    if (mpk) kooperacja[mpk] = grosze((kooperacja[mpk] ?? 0) + w)
+  }
   const { naWiersz, nadwyzka } = przydzielBraki(uslugi, brakiGodzin)
   for (const [id, ile] of nadwyzka) braki += grosze(ile * (cennik.get(id)?.cena ?? 0))
   for (const wiersz of uslugi) {
@@ -132,13 +138,16 @@ export function policzSumy(
     }
     if (u.cennik_pozycja_id === null) {
       // Pozycja spoza cennika - cena wpisana ręcznie.
-      pozycjeCennikowe += wartoscUslugi(u, u.cena ?? u.wlasna_cena ?? 0)
+      const w = wartoscUslugi(u, u.cena ?? u.wlasna_cena ?? 0)
+      pozycjeCennikowe += w
+      dodajKooperacje(u.mpk_wykonawcy, w)
       continue
     }
     const poz = cennik.get(u.cennik_pozycja_id)
     if (!poz) continue
     // Zapisana pozycja ma zamrożoną cenę z chwili wpisu; nowa - bieżącą z cennika.
     const w = wartoscUslugi(u, u.cena ?? poz.cena)
+    dodajKooperacje(u.mpk_wykonawcy, w)
     if (poz.nr_pozycji === 310) robocizna += w
     else pozycjeCennikowe += w
   }
@@ -153,6 +162,7 @@ export function policzSumy(
     uslugiObce: grosze(obce),
     razem: grosze(robocizna + pozycjeCennikowe + mat + obce),
     braki: grosze(braki),
+    kooperacja,
   }
 }
 

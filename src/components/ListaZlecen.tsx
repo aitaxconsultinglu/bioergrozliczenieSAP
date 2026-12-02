@@ -31,9 +31,14 @@ interface Wiersz {
   pozycje_uslug: { ilosc: number; cena: number; doplata_proc: number; cennik_pozycja_id: number | null; mpk_wykonawcy: string | null }[]
   pozycje_materialowe: { wartosc_zakupu: number; narzut_proc: number; dostawca: Dostawca; ilosc: number; brak_ilosc: number }[]
   uslugi_obce: { wartosc_zakupu: number; narzut_proc: number }[]
-  /** Braki godzin - wartość zlecenia na liście to sprzedaż bez braków. */
   braki_godzin: { cennik_pozycja_id: number | null; ilosc_rbg: number }[]
+  /** Pełna wartość zlecenia na liście = sprzedaż + braki (braki rozlicza się później drugim AZO).
+   *  W edytorze „Razem” zostaje bez braków, braki obok na czerwono. */
   wartosc: number
+  /** Część wartości stanowiąca braki (godziny + materiał). */
+  braki: number
+  /** Część wartości wykonana przez inne MPK (kooperacja / usługi wewnętrzne), wg MPK wykonawcy. */
+  kooperacja: Record<string, number>
   /** Okres rozliczenia odczytany z numeru AZO; null, gdy numer go nie zawiera. */
   okres: OkresZAzo | null
 }
@@ -176,17 +181,16 @@ export function ListaZlecen({ profil, otworz }: Props) {
     setBlad(null)
     setZaznaczone(new Set())
     // Wartość liczymy raz przy wczytaniu - potrzebna do wyświetlenia i do sortowania.
-    setWiersze(((data ?? []) as unknown as Omit<Wiersz, 'wartosc'>[]).map((w) => ({
-      ...w,
-      okres: okresZAzo(w.nr_azo),
-      wartosc: policzSumy(
+    setWiersze(((data ?? []) as unknown as Omit<Wiersz, 'wartosc' | 'braki' | 'kooperacja' | 'okres'>[]).map((w) => {
+      const s = policzSumy(
         w.pozycje_uslug.map((u) => ({ ...u, cena: Number(u.cena), ilosc: Number(u.ilosc), doplata_proc: Number(u.doplata_proc) })),
         w.pozycje_materialowe.map((m) => ({ ...m, wartosc_zakupu: Number(m.wartosc_zakupu), narzut_proc: Number(m.narzut_proc), ilosc: Number(m.ilosc), brak_ilosc: Number(m.brak_ilosc ?? 0) })),
         cennik,
         (w.uslugi_obce ?? []).map((u) => ({ wartosc_zakupu: Number(u.wartosc_zakupu), narzut_proc: Number(u.narzut_proc) })),
         (w.braki_godzin ?? []).map((b) => ({ cennik_pozycja_id: b.cennik_pozycja_id, ilosc_rbg: Number(b.ilosc_rbg) })),
-      ).razem,
-    })))
+      )
+      return { ...w, okres: okresZAzo(w.nr_azo), wartosc: grosze(s.razem + s.braki), braki: s.braki, kooperacja: s.kooperacja }
+    }))
   }, [cennik])
 
   useEffect(() => { void wczytaj() }, [wczytaj])
@@ -264,6 +268,18 @@ export function ListaZlecen({ profil, otworz }: Props) {
   const suma = (lista: Wiersz[]) => grosze(lista.filter((w) => w.status !== 'anulowany').reduce((s, w) => s + w.wartosc, 0))
   const anulowanych = widoczne.filter((w) => w.status === 'anulowany').length
   const sumaWidocznych = suma(widoczne)
+  // Rozbicie sumy widocznych zleceń: braki oraz praca oddana innym MPK (kooperacja / usługi wewnętrzne).
+  const liczone = widoczne.filter((w) => w.status !== 'anulowany')
+  const brakiWidocznych = grosze(liczone.reduce((s, w) => s + w.braki, 0))
+  const kooperacjaWidocznych = new Map<string, number>()
+  for (const w of liczone) {
+    for (const [k, v] of Object.entries(w.kooperacja)) kooperacjaWidocznych.set(k, grosze((kooperacjaWidocznych.get(k) ?? 0) + v))
+  }
+  const kooperacjaWgMpk = [...kooperacjaWidocznych].filter(([, v]) => v !== 0).sort(([a], [b]) => tekst(a, b))
+  const sumaKooperacji = grosze(kooperacjaWgMpk.reduce((s, [, v]) => s + v, 0))
+  // Opis „własnej” części: MPK z filtra, a gdy filtra nie ma - jedno MPK widocznych zleceń (jeśli tylko jedno).
+  const mpkWidocznych = [...new Set(liczone.map((w) => w.mpk))]
+  const mpkWlasne = mpk || (filtry.mpk?.size === 1 ? [...filtry.mpk][0] : mpkWidocznych.length === 1 ? mpkWidocznych[0] : '')
   const sumaWszystkich = suma(wiersze)
   const zawezone = widoczne.length !== wiersze.length
   const kolumnPrzedWartoscia = handlowiec ? 9 : 8
@@ -422,7 +438,10 @@ export function ListaZlecen({ profil, otworz }: Props) {
                   </span>
                 </td>
                 <td className="komorka text-sm">{w.dokument ?? <span className="text-slate-300">-</span>}</td>
-                <td className="komorka liczba">{zl(w.wartosc)}</td>
+                <td className="komorka liczba">
+                  {zl(w.wartosc)}
+                  {w.braki > 0 && <div className="whitespace-nowrap text-xs text-red-700">w tym braki {zl(w.braki)}</div>}
+                </td>
                 <td className="komorka whitespace-nowrap text-xs text-slate-500">{dataGodzinaPL(w.zmodyfikowano)}</td>
               </tr>
             ))}
@@ -445,6 +464,33 @@ export function ListaZlecen({ profil, otworz }: Props) {
                 <td className="komorka liczba whitespace-nowrap">{zl(sumaWidocznych)}</td>
                 <td className="komorka" />
               </tr>
+              {brakiWidocznych > 0 && (
+                <tr className="bg-slate-50 text-sm text-red-700">
+                  <td colSpan={kolumnPrzedWartoscia} className="komorka text-right">w tym braki (godziny i materiał)</td>
+                  <td className="komorka liczba whitespace-nowrap">{zl(brakiWidocznych)}</td>
+                  <td className="komorka" />
+                </tr>
+              )}
+              {kooperacjaWgMpk.length > 0 && (
+                <>
+                  <tr className="bg-slate-50 text-sm font-semibold">
+                    <td colSpan={kolumnPrzedWartoscia} className="komorka text-right">
+                      Suma {mpkWlasne ? `zleceń ${mpkWlasne}` : 'zleceń'} bez kooperacji z innymi MPK
+                    </td>
+                    <td className="komorka liczba whitespace-nowrap">{zl(grosze(sumaWidocznych - sumaKooperacji))}</td>
+                    <td className="komorka" />
+                  </tr>
+                  {kooperacjaWgMpk.map(([kod, v]) => (
+                    <tr key={kod} className="bg-slate-50 text-sm text-slate-600">
+                      <td colSpan={kolumnPrzedWartoscia} className="komorka text-right">
+                        oddane w kooperacji do {kod}
+                      </td>
+                      <td className="komorka liczba whitespace-nowrap">{zl(v)}</td>
+                      <td className="komorka" />
+                    </tr>
+                  ))}
+                </>
+              )}
               {zawezone && (
                 <tr className="bg-slate-50 text-slate-600">
                   <td colSpan={kolumnPrzedWartoscia} className="komorka text-right">Suma wszystkich zleceń ({wiersze.length})</td>

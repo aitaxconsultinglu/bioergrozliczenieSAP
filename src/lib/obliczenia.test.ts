@@ -241,3 +241,20 @@ describe('brak części ilości materiału', () => {
     expect([s.materialy, s.braki]).toEqual([1197.28, 598.64])
   })
 })
+
+describe('kooperacja z innymi MPK w sumach (lista zleceń, 2026-12-02)', () => {
+  const stawka: PozycjaCennika = { id: 50, nr_pozycji: 310, numer_linii: 1, indeks_sap: '5000001', opis: 'Ślusarz 7-15', jm: 'RBG', cena: 94, aktywna: true }
+  const pompa: PozycjaCennika = { id: 51, nr_pozycji: 100, numer_linii: 10, indeks_sap: '5000002', opis: 'Remont pompy', jm: 'JD', cena: 639, aktywna: true }
+  const cennik = new Map([[50, stawka], [51, pompa]])
+  it('kooperacja jest częścią „razem”, rozbita wg MPK wykonawcy; braki godzin tylko z pracy własnej', () => {
+    const s = policzSumy([
+      { cennik_pozycja_id: 50, ilosc: 10, doplata_proc: 0, cena: 94, mpk_wykonawcy: null },
+      { cennik_pozycja_id: 50, ilosc: 4, doplata_proc: 0, cena: 94, mpk_wykonawcy: 'P07' },
+      { cennik_pozycja_id: 51, ilosc: 1, doplata_proc: 0, cena: 639, mpk_wykonawcy: 'P07' },
+      { cennik_pozycja_id: 50, ilosc: 2, doplata_proc: 0, cena: 94, mpk_wykonawcy: 'P05' },
+    ], [], cennik, [], [{ cennik_pozycja_id: 50, ilosc_rbg: 3 }])
+    expect(s.braki).toBe(282)
+    expect(s.razem).toBe(7 * 94 + 4 * 94 + 639 + 2 * 94)
+    expect(s.kooperacja).toEqual({ P07: 4 * 94 + 639, P05: 188 })
+  })
+})
